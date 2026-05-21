@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Teclado Capacitivo - Proyecto de Ingeniería</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --text-main: #2d3748;
+            --primary: #3182ce;
+            --success: #38a169;
+            --danger: #e53e3e;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05), 0 1px 3px rgba(0,0,0,0.03);
+        }
+
+        h1 { text-align: center; color: #1a365d; margin-bottom: 5px; font-size: 24px; }
+        .subtitle { text-align: center; color: #718096; margin-bottom: 25px; font-size: 14px; }
+
+        /* Área de Simulación Gráfica */
+        .simulation-space {
+            background: #eddcc4; /* Color cartón base */
+            border: 2px solid #d6c2a1;
+            border-radius: 8px;
+            height: 180px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 25px;
+        }
+
+        .finger {
+            position: absolute;
+            width: 35px;
+            height: 70px;
+            background: #ffdbb5;
+            border-radius: 15px 15px 5px 5px;
+            border: 2px solid #e0bfa0;
+            top: 10px;
+            transition: left 0.1s linear, top 0.1s ease-out;
+            z-index: 10;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.15);
+        }
+        .finger-nail {
+            width: 20px;
+            height: 20px;
+            background: rgba(255,255,255,0.4);
+            border-radius: 8px 8px 3px 3px;
+            margin: 5px auto;
+        }
+
+        .keyboard-base {
+            position: absolute;
+            bottom: 15px;
+            left: 5%;
+            width: 90%;
+            height: 45px;
+            background: #cfa87b;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 0 10px;
+            box-sizing: border-box;
+        }
+
+        .plate {
+            width: 22%;
+            height: 30px;
+            background: linear-gradient(135deg, #cbd5e0, #a0aec0);
+            border-radius: 3px;
+            border: 1px solid #718096;
+            position: relative;
+            box-shadow: inset 0 1px 3px rgba(255,255,255,0.5);
+            transition: background 0.2s;
+        }
+
+        .plate.active {
+            background: linear-gradient(135deg, #63b3ed, #3182ce);
+            border-color: #2b6cb0;
+            box-shadow: 0 0 12px rgba(49, 130, 206, 0.7);
+        }
+
+        .plate-label {
+            position: absolute;
+            bottom: -22px;
+            width: 100%;
+            text-align: center;
+            font-size: 11px;
+            font-weight: bold;
+            color: #5a4a3a;
+        }
+
+        /* Controles e Indicadores */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .dashboard { grid-template-columns: 1fr; }
+        }
+
+        .panel {
+            border: 1px solid var(--border);
+            padding: 20px;
+            border-radius: 8px;
+            background: #fafbfe;
+        }
+
+        .panel-title {
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 15px;
+            color: #4a5568;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 5px;
+        }
+
+        .control-group { margin-bottom: 15px; }
+        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+        
+        input[type="range"] {
+            width: 100%;
+            margin: 0;
+        }
+
+        .radio-selector {
+            display: flex;
+            gap: 10px;
+        }
+        .radio-selector label {
+            flex: 1;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            padding: 10px;
+            text-align: center;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        input[type="radio"] { display: none; }
+        input[type="radio"]:checked + label {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* Telemetría DSP */
+        .telemetry-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px dashed var(--border);
+            font-size: 14px;
+        }
+        .telemetry-row:last-child { border-bottom: none; }
+        .value { font-family: monospace; font-weight: bold; font-size: 15px; }
+
+        .status-badge {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status-off { background: #e2e8f0; color: #4a5568; }
+        .status-on { background: #c6f6d5; color: #22543d; animation: pulse 1s infinite alternate; }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.03); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Simulador de Teclado Capacitivo Casero</h1>
+
+    <!-- Espacio Virtual del Prototipo -->
+    <div class="simulation-space">
+        <div class="finger" id="virtualFinger">
+            <div class="finger-nail"></div>
+        </div>
+        <div class="keyboard-base">
+            <!-- Corregido el orden físico y de IDs: Tecla 1 (Izq), Tecla 3 (Centro), Tecla 2 (Der) -->
+            <div class="plate" id="plate1"><span class="plate-label">Tecla 1 (Izq)</span></div>
+            <div class="plate" id="plate3"><span class="plate-label">Tecla 3 (Centro)</span></div>
+            <div class="plate" id="plate2"><span class="plate-label">Tecla 2 (Der)</span></div>
+        </div>
+    </div>
+
+    <!-- Panel de Operaciones -->
+    <div class="dashboard">
+        <!-- Panel Izquierdo: Entrada de Datos Humanos -->
+        <div class="panel">
+            <div class="panel-title">Entradas Mecánicas</div>
+            
+            <div class="control-group">
+                <label>Seleccionar Tecla Objetivo:</label>
+                <div class="radio-selector">
+                    <input type="radio" id="selectK1" name="targetKey" value="1" checked>
+                    <label for="selectK1">Tecla 1</label>
+                    
+                    <input type="radio" id="selectK3" name="targetKey" value="3">
+                    <label for="selectK3">Tecla 3</label>
+                    
+                    <input type="radio" id="selectK2" name="targetKey" value="2">
+                    <label for="selectK2">Tecla 2</label>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label>Distancia del Dedo (d): <span id="distVal" style="font-family: monospace; color: var(--primary);">5.0</span> cm</label>
+                <input type="range" id="inputDist" min="0" max="5" step="0.1" value="5">
+            </div>
+        </div>
+
+        <!-- Panel Derecho: Salidas del Sistema (DSP) -->
+        <div class="panel">
+            <div class="panel-title">Telemetría de la Tarjeta de Sonido</div>
+            
+            <div class="telemetry-row">
+                <span>Ruido Eléctrico Basal:</span>
+                <span class="value">0.0123 V</span>
+            </div>
+            <div class="telemetry-row">
+                <span>Voltaje RMS - Canal Izq:</span>
+                <span class="value" id="vRmsIzq">0.0123 V</span>
+            </div>
+            <div class="telemetry-row">
+                <span>Voltaje RMS - Canal Der:</span>
+                <span class="value" id="vRmsDer">0.0123 V</span>
+            </div>
+            <div class="telemetry-row">
+                <span>Umbral de Disparo:</span>
+                <span class="value" style="color: var(--danger);">0.0400 V</span>
+            </div>
+            <div class="telemetry-row" style="margin-top: 8px; border-top: 1px solid var(--border); padding-top: 12px;">
+                <strong>Estado Lógico del Script:</strong>
+                <span id="statusBadge" class="status-badge status-off">ESPERANDO ACCIÓN (0)</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Referencias DOM
+    const inputDist = document.getElementById('inputDist');
+    const distVal = document.getElementById('distVal');
+    const virtualFinger = document.getElementById('virtualFinger');
+    const vRmsIzq = document.getElementById('vRmsIzq');
+    const vRmsDer = document.getElementById('vRmsDer');
+    const statusBadge = document.getElementById('statusBadge');
+    
+    // Vinculación corregida de los elementos visuales de las placas
+    const plates = {
+        1: document.getElementById('plate1'),
+        2: document.getElementById('plate2'),
+        3: document.getElementById('plate3')
+    };
+
+    // Constantes físicas
+    const RUIDO_BASE = 0.0123;
+    const UMBRAL = 0.0400;
+
+    // CORREGIDO: Mapeo de coordenadas X del dedo alineadas exactamente con el layout gráfico:
+    // Tecla 1 (Izquierda) -> 13%
+    // Tecla 3 (Centro)    -> 45%
+    // Tecla 2 (Derecha)   -> 76%
+    const posicionesX = { '1': '13%', '3': '45%', '2': '76%' }; 
+
+    function actualizarSimulacion() {
+        const d = parseFloat(inputDist.value);
+        const teclaSeleccionada = document.querySelector('input[name="targetKey"]:checked').value;
+        
+        // Actualizar texto de distancia
+        distVal.innerText = d.toFixed(1);
+
+        // Controlar posición gráfica del dedo
+        virtualFinger.style.left = posicionesX[teclaSeleccionada];
+        const topPx = 75 - (d * 13); 
+        virtualFinger.style.top = `${topPx}px`;
+
+        // Curva física del capacitor
+        const voltajeInducido = 0.015 / (d + 0.08);
+        
+        let rmsIzq = RUIDO_BASE;
+        let rmsDer = RUIDO_BASE;
+
+        // CORREGIDO: Inyección de señal analógica según la física del circuito
+        if (teclaSeleccionada === '1') {
+            rmsIzq += voltajeInducido; // Canal Izquierdo puro
+        } else if (teclaSeleccionada === '2') {
+            rmsDer += voltajeInducido; // Canal Derecho puro
+        } else if (teclaSeleccionada === '3') {
+            rmsIzq += voltajeInducido * 0.7; // Ambos canales acoplados simétricamente
+            rmsDer += voltajeInducido * 0.7;
+        }
+
+        // Mostrar voltajes
+        vRmsIzq.innerText = `${rmsIzq.toFixed(4)} V`;
+        vRmsDer.innerText = `${rmsDer.toFixed(4)} V`;
+
+        // Limpiar estados de iluminación previos
+        Object.values(plates).forEach(p => p.classList.remove('active'));
+
+        // CORREGIDO: Máquina de estados lógica alineada con la física del software
+        if (teclaSeleccionada === '1' && rmsIzq > UMBRAL) {
+            statusBadge.innerText = "¡TECLA 1 DETECTADA! (1)";
+            statusBadge.className = "status-badge status-on";
+            plates['1'].classList.add('active');
+        } else if (teclaSeleccionada === '2' && rmsDer > UMBRAL) {
+            statusBadge.innerText = "¡TECLA 2 DETECTADA! (1)";
+            statusBadge.className = "status-badge status-on";
+            plates['2'].classList.add('active'); // Enciende la placa derecha
+        } else if (teclaSeleccionada === '3' && (rmsIzq > UMBRAL || rmsDer > UMBRAL)) {
+            statusBadge.innerText = "¡TECLA 3 DETECTADA! (1)";
+            statusBadge.className = "status-badge status-on";
+            plates['3'].classList.add('active'); // Enciende la placa del centro
+        } else {
+            statusBadge.innerText = "ESPERANDO ACCIÓN (0)";
+            statusBadge.className = "status-badge status-off";
+        }
+    }
+
+    // Listeners
+    inputDist.addEventListener('input', actualizarSimulacion);
+    document.querySelectorAll('input[name="targetKey"]').forEach(radio => {
+        radio.addEventListener('change', actualizarSimulacion);
+    });
+
+    // Ejecución inicial
+    actualizarSimulacion();
+</script>
+
+</body>
+</html>
